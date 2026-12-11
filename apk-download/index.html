@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>坦克大战无敌版 v1.0.10 下载</title>
+<style>
+  body { font-family: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif; background:#0a0e13; color:#f2f4f8; margin:0; padding:24px 18px; text-align:center; }
+  .card { max-width:480px; margin:0 auto; background:#141a22; border:1px solid #26303d; border-radius:16px; padding:28px 20px; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  p { color:#9aa7b5; font-size:14px; line-height:1.7; margin:8px 0; }
+  .big { font-size:15px; color:#f2f4f8; }
+  button { display:block; width:100%; padding:15px; margin-top:18px; font-size:17px; font-weight:700; color:#1a1206; background:#f5b301; border:0; border-radius:12px; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  #status { min-height:22px; font-size:14px; margin-top:14px; color:#7fd08a; white-space:pre-line; }
+  code { font-size:12px; color:#7d8a99; word-break:break-all; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>坦克大战无敌版 v1.0.10</h1>
+  <p class="big">大小 5.5 MB · 可直接覆盖安装 v1.0.9</p>
+  <p>这个页面走 jsDelivr 国内节点下载，不用挂 VPN，Wi-Fi 下也能正常下载。点下面按钮后，浏览器会在后台把安装包拼好、校验通过，再开始下载。</p>
+  <button id="dl">下载 APK</button>
+  <div id="status"></div>
+  <p>SHA-256 校验：<br><code>c06f25de1b6c9044f74e49fabc85ad6fa2c1bd47c48c9530e5b25fa7588aea1d</code></p>
+  <p>如果按钮点了没反应，等几秒再点一次；还是不行就用移动数据打开这个页面再试。</p>
+</div>
+<script>
+const PARTS = 8;
+const EXPECTED_SHA = "c06f25de1b6c9044f74e49fabc85ad6fa2c1bd47c48c9530e5b25fa7588aea1d";
+const SIZE = 5748883;
+const FILENAME = "坦克大战无敌版-v1.0.10-release.apk";
+const statusEl = document.getElementById('status');
+const btn = document.getElementById('dl');
+function hex(buf) { return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join(''); }
+btn.addEventListener('click', async () => {
+  btn.disabled = true;
+  try {
+    let b64 = '';
+    for (let i = 0; i < PARTS; i++) {
+      statusEl.textContent = '正在加载第 ' + (i+1) + '/' + PARTS + ' 部分…';
+      const r = await fetch('part-' + String(i).padStart(2,'0') + '.b64');
+      if (!r.ok) throw new Error('第 ' + (i+1) + ' 部分加载失败（HTTP ' + r.status + '），请刷新页面再试');
+      b64 += (await r.text()).trim();
+    }
+    statusEl.textContent = '正在拼合安装包…';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    statusEl.textContent = '正在校验 SHA-256…';
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const got = hex(digest);
+    if (got !== EXPECTED_SHA) throw new Error('校验失败，文件可能不完整，请刷新页面重新下载');
+    statusEl.textContent = '校验通过，开始下载…';
+    const blob = new Blob([bytes], { type: 'application/vnd.android.package-archive' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = FILENAME;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    statusEl.textContent = '下载已开始（' + (SIZE/1048576).toFixed(1) + ' MB），请在通知栏 / 下载里查看';
+  } catch (e) {
+    statusEl.style.color = '#ff8a80';
+    statusEl.textContent = '下载失败：' + e.message;
+  } finally {
+    btn.disabled = false;
+  }
+});
+</script>
+</body>
+</html>
